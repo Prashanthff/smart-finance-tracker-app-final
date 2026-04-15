@@ -1,0 +1,94 @@
+/* Investment Dashboard Styles */
+.investment-dashboard {
+  max-width: 1300px;
+  margin: 0 auto;
+}
+
+.investment-form {
+  padding: 2rem;
+  margin-bottom: 2rem;
+}
+
+.investments-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.5rem;
+}
+
+.investment-card {
+  padding: 1.75rem;
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  transition: all 0.25s ease;
+}
+
+.investment-card:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-3px);
+  border-color: var(--border-strong);
+}
+
+.investment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--bg-color);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.investment-amount {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--primary-vibrant);
+  margin: 0.25rem 0 0.75rem;
+  letter-spacing: -0.02em;
+}
+
+.investment-growth {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--cat-health);
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+}
+
+.investment-growth span {
+  font-weight: 700;
+  color: var(--cat-health-text);
+  font-size: 1rem;
+}
+
+.investment-growth small {
+  color: var(--cat-health-text);
+  opacity: 0.8;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.investment-actions {
+  margin-top: 1rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+@media (max-width: 768px) {
+  .investments-grid { grid-template-columns: 1fr; }
+}
