@@ -19,10 +19,19 @@ const TYPE_OPTIONS = Object.entries(TYPE_CONFIG).map(([val, cfg]) => ({
 
 const InvestmentDashboard = () => {
   const [investments, setInvestments] = useState([]);
-  const [newInvestment, setNewInvestment] = useState({ type: 'SIP', name: '', amount: '' });
+  const [newInvestment, setNewInvestment] = useState({ 
+    type: 'SIP', 
+    name: '', 
+    amount: '', 
+    currentValue: '',
+    expectedReturn: '', 
+    date: new Date().toISOString().split('T')[0] 
+  });
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+  const [editData, setEditData] = useState({});
 
   useEffect(() => { fetchInvestments(); }, []);
 
@@ -40,11 +49,47 @@ const InvestmentDashboard = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await investmentAPI.add(newInvestment);
+      const dataToSend = {
+        ...newInvestment,
+        amount: parseFloat(newInvestment.amount),
+        currentValue: newInvestment.currentValue === "" ? parseFloat(newInvestment.amount) : parseFloat(newInvestment.currentValue),
+        expectedReturn: parseFloat(newInvestment.expectedReturn || 0)
+      };
+      const res = await investmentAPI.add(dataToSend);
       setInvestments([res.data, ...investments]);
-      setNewInvestment({ type: 'SIP', name: '', amount: '' });
+      setNewInvestment({ 
+        type: 'SIP', 
+        name: '', 
+        amount: '', 
+        currentValue: '',
+        expectedReturn: '', 
+        date: new Date().toISOString().split('T')[0] 
+      });
     } catch (error) {
       console.error('Error adding investment:', error);
+    }
+  };
+
+  const handleEdit = (investment) => {
+    setEditingId(investment._id);
+    setEditData(investment);
+  };
+
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    try {
+      const dataToUpdate = {
+        ...editData,
+        amount: parseFloat(editData.amount),
+        currentValue: parseFloat(editData.currentValue),
+        expectedReturn: parseFloat(editData.expectedReturn || 0)
+      };
+      const res = await investmentAPI.update(editingId, dataToUpdate);
+      setInvestments(investments.map(i => i._id === editingId ? res.data : i));
+      setEditingId(null);
+      setEditData({});
+    } catch (error) {
+      console.error('Error updating investment:', error);
     }
   };
 
@@ -67,7 +112,10 @@ const InvestmentDashboard = () => {
     }
   };
 
-  const totalPortfolio = investments.reduce((sum, i) => sum + i.amount, 0);
+  const totalInvested = investments.reduce((sum, i) => sum + i.amount, 0);
+  const totalCurrentValue = investments.reduce((sum, i) => sum + parseFloat(i.currentValue !== undefined ? i.currentValue : i.amount), 0);
+  const totalProfitLoss = totalCurrentValue - totalInvested;
+  const totalGrowth = totalInvested > 0 ? (totalProfitLoss / totalInvested) * 100 : 0;
   const typeBreakdown = Object.keys(TYPE_CONFIG).map(type => ({
     type,
     total: investments.filter(i => i.type === type).reduce((s, i) => s + i.amount, 0),
@@ -92,9 +140,19 @@ const InvestmentDashboard = () => {
       {/* Summary Stats */}
       <div className="summary-cards">
         <div className="card stat-card investments-accent">
-          <h3>Total Portfolio</h3>
-          <div className="stat-value">₹{totalPortfolio.toLocaleString('en-IN')}</div>
-          <p style={{color:'var(--slate-medium)', fontSize:'0.85rem', marginTop:'0.4rem'}}>{investments.length} investment{investments.length !== 1 ? 's' : ''}</p>
+          <h3>Total Portfolio Value</h3>
+          <div className="stat-value">₹{totalCurrentValue.toLocaleString('en-IN')}</div>
+          <div style={{display:'flex', alignItems:'center', gap:'0.5rem', marginTop:'0.4rem'}}>
+            <span style={{color: totalProfitLoss >= 0 ? '#10B981' : '#EF4444', fontWeight:700, fontSize:'0.9rem'}}>
+              {totalProfitLoss >= 0 ? '↑' : '↓'} ₹{Math.abs(totalProfitLoss).toLocaleString('en-IN')} ({totalGrowth.toFixed(1)}%)
+            </span>
+            <span style={{color:'var(--slate-medium)', fontSize:'0.85rem'}}>Profit/Loss</span>
+          </div>
+        </div>
+        <div className="card stat-card">
+          <h3>Total Invested</h3>
+          <div className="stat-value" style={{color:'var(--slate-dark)'}}>₹{totalInvested.toLocaleString('en-IN')}</div>
+          <p style={{color:'var(--slate-medium)', fontSize:'0.85rem', marginTop:'0.4rem'}}>{investments.length} position{investments.length !== 1 ? 's' : ''}</p>
         </div>
         {typeBreakdown.slice(0, 2).map(t => (
           <div key={t.type} className="card stat-card" style={{borderTopColor: TYPE_CONFIG[t.type]?.color, borderTopWidth:4, borderTopStyle:'solid'}}>
@@ -136,6 +194,16 @@ const InvestmentDashboard = () => {
               />
             </div>
             <div className="form-group">
+              <label>Current Value</label>
+              <input
+                type="number"
+                step="0.01"
+                value={newInvestment.currentValue}
+                onChange={(e) => setNewInvestment({...newInvestment, currentValue: e.target.value})}
+                placeholder="Initial value (or leave blank if same as invested)"
+              />
+            </div>
+            <div className="form-group">
               <label>Amount Invested</label>
               <input
                 type="number"
@@ -143,6 +211,26 @@ const InvestmentDashboard = () => {
                 value={newInvestment.amount}
                 onChange={(e) => setNewInvestment({...newInvestment, amount: e.target.value})}
                 placeholder="e.g. 10000"
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Expected Return (%)</label>
+              <input
+                type="number"
+                step="0.1"
+                value={newInvestment.expectedReturn}
+                onChange={(e) => setNewInvestment({...newInvestment, expectedReturn: e.target.value})}
+                placeholder="e.g. 12"
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Investment Date</label>
+              <input
+                type="date"
+                value={newInvestment.date}
+                onChange={(e) => setNewInvestment({...newInvestment, date: e.target.value})}
                 required
               />
             </div>
@@ -176,22 +264,104 @@ const InvestmentDashboard = () => {
                   <span className="type-badge" style={{background: cfg.bg, color: cfg.color}}>
                     {cfg.icon} {investment.type}
                   </span>
-                  <button onClick={() => handleDeleteInvestment(investment._id)} className="btn btn-danger btn-sm">Delete</button>
+                  <div style={{display:'flex', gap:'0.75rem'}}>
+                    <button onClick={() => handleEdit(investment)} className="btn btn-secondary btn-sm" style={{padding:'0.4rem 0.8rem'}}>Edit</button>
+                    <button onClick={() => handleDeleteInvestment(investment._id)} className="btn btn-danger btn-sm" style={{padding:'0.4rem 0.8rem'}}>Delete</button>
+                  </div>
                 </div>
-                <h4 style={{margin:'1rem 0 0.5rem', color:'var(--slate-dark)'}}>{investment.name}</h4>
-                <div className="investment-amount">₹{parseFloat(investment.amount).toLocaleString('en-IN')}</div>
-                <div className="investment-growth">
-                  <span style={{color:'#10B981', fontWeight:700}}>↑ 12.5%</span>
-                  <small>Estimated Annual Return</small>
+
+                <h4 style={{margin:'0.75rem 0 1.25rem', color:'var(--slate-dark)', fontSize:'1.25rem'}}>{investment.name}</h4>
+                
+                <div className="investment-card-grid">
+                  <div className="grid-item">
+                    <span className="grid-label">Current Value</span>
+                    <span className="grid-value" style={{color:'var(--primary-vibrant)'}}>
+                      ₹{parseFloat(investment.currentValue !== undefined ? investment.currentValue : investment.amount).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="grid-item">
+                    <span className="grid-label">Invested</span>
+                    <span className="grid-value">
+                      ₹{parseFloat(investment.amount).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="grid-item">
+                    <span className="grid-label">Expected (%)</span>
+                    <span className="grid-value">
+                      <span className="target-badge">{investment.expectedReturn || 0}%</span>
+                    </span>
+                  </div>
                 </div>
-                <div style={{marginTop:'0.75rem', fontSize:'0.82rem', color:'var(--slate-medium)'}}>
-                  Added: {new Date(investment.createdAt || Date.now()).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'})}
+
+                {(() => {
+                  const invested = parseFloat(investment.amount || 0);
+                  const current = parseFloat(investment.currentValue !== undefined ? investment.currentValue : investment.amount);
+                  const profit = current - invested;
+                  const growth = invested > 0 ? (profit / invested) * 100 : 0;
+                  const isPositive = profit >= 0;
+                  
+                  return (
+                    <div className="investment-growth" style={{
+                      background: isPositive ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)', 
+                      borderColor: isPositive ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                      padding: '0.75rem 1rem'
+                    }}>
+                      <span style={{color: isPositive ? '#059669' : '#DC2626', fontWeight:800, fontSize:'1.1rem'}}>
+                        {isPositive ? '↑' : '↓'} {Math.abs(growth).toFixed(1)}%
+                      </span>
+                      <div style={{display:'flex', flexDirection:'column'}}>
+                        <small style={{color: isPositive ? '#059669' : '#DC2626', fontWeight:700, fontSize:'0.85rem'}}>
+                          ₹{Math.abs(profit).toLocaleString('en-IN')} {isPositive ? 'Gain' : 'Loss'}
+                        </small>
+                        <small style={{fontSize:'0.7rem', opacity:0.7, color: isPositive ? '#059669' : '#DC2626'}}>Actual Performance</small>
+                      </div>
+                    </div>
+                  );
+                })()}
+                
+                <div className="investment-footer">
+                  <span style={{display:'flex', alignItems:'center', gap:'0.4rem'}}>
+                    📅 {new Date(investment.date || investment.createdAt || Date.now()).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'})}
+                  </span>
                 </div>
               </div>
             );
           })
         )}
       </div>
+
+      {/* Edit Modal */}
+      {editingId && (
+        <div className="edit-modal" style={{position:'fixed', top:0, left:0, right:0, bottom:0, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000}}>
+          <div className="card" style={{width:'90%', maxWidth:'500px', padding:'2rem'}}>
+            <h3 style={{marginBottom:'1.5rem'}}>✏️ Update Investment</h3>
+            <form onSubmit={handleUpdate}>
+              <div className="form-group" style={{marginBottom:'1rem'}}>
+                <label>Investment Name</label>
+                <input type="text" value={editData.name} onChange={(e) => setEditData({...editData, name: e.target.value})} />
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Current Value (₹)</label>
+                  <input type="number" step="0.01" value={editData.currentValue} onChange={(e) => setEditData({...editData, currentValue: e.target.value})} />
+                </div>
+                <div className="form-group">
+                  <label>Invested Amount (₹)</label>
+                  <input type="number" step="0.01" value={editData.amount} onChange={(e) => setEditData({...editData, amount: e.target.value})} />
+                </div>
+              </div>
+              <div className="form-group" style={{marginBottom:'1.5rem'}}>
+                <label>Expected Return (%)</label>
+                <input type="number" step="0.1" value={editData.expectedReturn} onChange={(e) => setEditData({...editData, expectedReturn: e.target.value})} />
+              </div>
+              <div style={{display:'flex', gap:'1rem'}}>
+                <button type="submit" className="btn btn-primary">Save Changes</button>
+                <button type="button" onClick={() => setEditingId(null)} className="btn btn-secondary">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
       <ConfirmModal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 

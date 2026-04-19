@@ -26,6 +26,10 @@ const investmentSchema = new mongoose.Schema({
   expectedReturn: {
     type: Number,
     default: 0
+  },
+  currentValue: {
+    type: Number,
+    required: [true, 'Current value is required']
   }
 }, { timestamps: true });
 

@@ -33,6 +33,7 @@ export const goalAPI = {
 export const investmentAPI = {
   getAll: () => API.get('/investments'),
   add: (data) => API.post('/investments', data),
+  update: (id, data) => API.put(`/investments/${id}`, data),
   delete: (id) => API.delete(`/investments/${id}`),
 };
 

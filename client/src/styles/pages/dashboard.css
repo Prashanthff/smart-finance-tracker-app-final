@@ -32,6 +32,8 @@
 .stat-card.goals-accent        { border-top-color: var(--emerald); }
 .stat-card.investments-accent  { border-top-color: var(--primary-vibrant); }
 .stat-card.budgets-accent      { border-top-color: var(--amber); }
+/* Default visible accent for un-accented stat cards */
+.stat-card:not([class*="accent"]) { border-top-color: var(--slate-medium, #64748b); }
 
 .stat-card h3 {
   font-size: 0.85rem;

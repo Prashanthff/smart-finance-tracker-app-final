@@ -13,7 +13,7 @@
   height: 72px;
   display: flex;
   align-items: center;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background 0.3s ease;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
 }
 
@@ -194,7 +194,7 @@
 }
 
 .nav-btn-logout {
-  background: rgba(255,255,255,0.1);
+  background: rgba(255, 255, 255, 0.1);
   color: #FFAAAA;
   border: 1px solid rgba(255, 100, 100, 0.3);
   padding: 8px 16px;
@@ -215,7 +215,7 @@
 .nav-toggle {
   display: none;
   background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255,255,255,0.15);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   width: 42px;
   height: 42px;
   border-radius: 10px;
@@ -245,8 +245,13 @@
   transition: all 0.3s ease;
 }
 
-.hamburger::before { top: -6px; }
-.hamburger::after { bottom: -6px; }
+.hamburger::before {
+  top: -6px;
+}
+
+.hamburger::after {
+  bottom: -6px;
+}
 
 .nav-toggle.active {
   background: transparent;
@@ -292,24 +297,27 @@
     left: 0;
     width: 100%;
     height: auto;
-    background: var(--surface-color);
+    background: var(--indigo-deep);
     flex-direction: column;
     justify-content: flex-start;
     gap: 1.5rem;
-    transform: translateY(-120%);
+    transform: translateY(-10px);
     opacity: 0;
     visibility: hidden;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+    will-change: opacity, transform;
     padding: 1.5rem 2rem 2rem;
-    border-bottom: 1px solid var(--border-color);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
-    z-index: -1;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    z-index: 999;
   }
 
   .nav-menu.active {
     transform: translateY(0);
     opacity: 1;
     visibility: visible;
+    pointer-events: auto;
   }
 
   .nav-links {
@@ -320,16 +328,16 @@
 
   .nav-links a {
     font-size: 1.1rem;
-    color: var(--text-secondary);
+    color: rgba(255, 255, 255, 0.75);
     opacity: 1;
   }
 
   .nav-links a:hover,
   .nav-links a.active {
-    color: var(--primary-vibrant);
+    color: #FFFFFF;
     font-weight: 700;
   }
-  
+
   .nav-links a.active::after {
     background: var(--primary-vibrant);
   }
@@ -339,7 +347,7 @@
     width: 100%;
     gap: 1.25rem;
     padding-top: 1rem;
-    border-top: 1px solid var(--border-color);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
 
   .nav-btn-text {
@@ -367,16 +375,17 @@
     width: 100%;
     gap: 1.5rem;
     border-radius: 24px;
-    background: var(--surface-color);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.1);
   }
 
   .user-name {
-    color: var(--text-primary);
+    color: #FFFFFF;
   }
 
   .theme-toggle {
-    background: var(--surface-color);
-    color: var(--text-primary);
-    border-color: var(--border-color);
+    background: rgba(255, 255, 255, 0.1);
+    color: #FFFFFF;
+    border-color: rgba(255, 255, 255, 0.2);
   }
 }

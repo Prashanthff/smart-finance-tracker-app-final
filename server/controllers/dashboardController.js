@@ -31,9 +31,10 @@ const getDashboardStats = async (req, res) => {
     const avgGoalProgress = goals.length > 0 ? 
       goals.reduce((sum, g) => sum + (g.currentAmount / g.targetAmount * 100), 0) / goals.length : 0;
 
-    // Total investments
+    // Total investments (Current Value & Invested Amount)
     const investments = await Investment.find({ userId });
-    const totalInvestments = investments.reduce((sum, i) => sum + i.amount, 0);
+    const totalInvestments = investments.reduce((sum, i) => sum + (i.currentValue || i.amount || 0), 0);
+    const totalInvested = investments.reduce((sum, i) => sum + (i.amount || 0), 0);
 
     // Category breakdown
     const categoryExpenses = await Expense.aggregate([
@@ -51,6 +52,7 @@ const getDashboardStats = async (req, res) => {
         budgetRemaining: totalBudget - usedBudget,
         avgGoalProgress,
         totalInvestments,
+        totalInvested,
         activeGoals: goals.length,
         recentExpenses: await Expense.find({ userId }).sort({ date: -1 }).limit(5)
       },
