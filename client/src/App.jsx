@@ -16,9 +16,9 @@ import './styles/globals.css';
 function App() {
   return (
     <AuthProvider>
-      <div className="App">
+      <div className="min-h-screen flex flex-col">
         <Navbar />
-        <main className="main-content">
+        <main className="flex-1 p-6 md:p-10 pt-24 max-w-[1400px] mx-auto w-full">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
@@ -37,4 +37,3 @@ function App() {
 }
 
 export default App;
-

@@ -6,7 +6,6 @@ import {
   ArcElement, Title, Tooltip, Legend, Filler, BarElement
 } from 'chart.js';
 import { Pie, Line, Bar } from 'react-chartjs-2';
-import '../styles/pages/dashboard.css';
 
 ChartJS.register(CategoryScale, LinearScale, LineElement, PointElement, ArcElement, Title, Tooltip, Legend, Filler, BarElement);
 
@@ -38,7 +37,7 @@ const Dashboard = () => {
   }, [user]);
 
   // Get current theme color for text/grid
-  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const isDark = document.documentElement.classList.contains('dark') || document.documentElement.getAttribute('data-theme') === 'dark';
   const textColor = isDark ? '#94A3B8' : '#64748B';
   const gridColor = isDark ? '#334155' : '#E2E8F0';
   const primaryBrand = isDark ? '#60A5FA' : '#1E3A5F';
@@ -136,112 +135,114 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="loading-state">
+      <div className="flex justify-center items-center min-h-[300px] text-text-secondary dark:text-slate-450 text-lg gap-3">
         <span>⏳</span> Loading your dashboard...
       </div>
     );
   }
 
   return (
-    <div className="dashboard">
+    <div className="max-w-[1400px] mx-auto">
       {/* Welcome Banner */}
-      <div className="page-hero" style={{marginBottom:'2rem'}}>
-        <div className="page-hero-row">
+      <div className="bg-gradient-to-br from-indigo-deep to-indigo-soft rounded-[20px] p-8 md:p-10 mb-8 text-white relative overflow-hidden shadow-lg">
+        <div className="absolute -top-[40px] -right-[40px] w-[200px] h-[200px] bg-white/5 rounded-full pointer-events-none"></div>
+        <div className="absolute -bottom-[60px] -left-[20px] w-[280px] h-[280px] bg-white/5 rounded-full pointer-events-none"></div>
+        <div className="flex items-center justify-between flex-wrap gap-4 relative z-10">
           <div>
-            <h1>Welcome back, {user?.name?.split(' ')[0] || 'User'} 👋</h1>
-            <p>Here's a snapshot of your financial health as of {new Date().toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long', year:'numeric'})}.</p>
+            <h1 className="text-3xl md:text-4xl font-extrabold tracking-[-0.03em] mb-2">Welcome back, {user?.name?.split(' ')[0] || 'User'} 👋</h1>
+            <p className="text-white/80 text-[0.95rem] md:text-base">Here's a snapshot of your financial health as of {new Date().toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long', year:'numeric'})}.</p>
           </div>
-          <span className="page-hero-icon">💎</span>
+          <span className="text-[3.5rem] opacity-60">💎</span>
         </div>
       </div>
 
       {/* Key Metrics */}
-      <div className="stats-grid">
-        <div className="card stat-card expenses-accent">
-          <div className="stat-icon">💸</div>
-          <h3>Total Expenses</h3>
-          <div className="stat-value">₹{totalExpenses.toLocaleString('en-IN', {minimumFractionDigits:2})}</div>
-          <p className="stat-meta">{expenses.length} transaction{expenses.length !== 1 ? 's' : ''}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[16px] p-8 shadow-custom transition-all duration-200 hover:-translate-y-1 hover:shadow-custom-hover hover:border-border-strong dark:hover:border-slate-600 border-t-4 border-t-coral">
+          <div className="text-3xl mb-2">💸</div>
+          <h3 className="text-[0.85rem] font-bold uppercase tracking-[0.06em] text-text-secondary dark:text-slate-400 mb-2">Total Expenses</h3>
+          <div className="text-2xl md:text-3xl font-extrabold text-text-primary dark:text-white tracking-[-0.03em] mb-1">₹{totalExpenses.toLocaleString('en-IN', {minimumFractionDigits:2})}</div>
+          <p className="text-text-secondary dark:text-slate-500 text-[0.85rem] mt-2">{expenses.length} transaction{expenses.length !== 1 ? 's' : ''}</p>
         </div>
-        <div className="card stat-card goals-accent">
-          <div className="stat-icon">🎯</div>
-          <h3>Savings Goals</h3>
-          <div className="stat-value">{goals.length}</div>
-          <p className="stat-meta">{completedGoals} completed</p>
+        <div className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[16px] p-8 shadow-custom transition-all duration-200 hover:-translate-y-1 hover:shadow-custom-hover hover:border-border-strong dark:hover:border-slate-600 border-t-4 border-t-emerald">
+          <div className="text-3xl mb-2">🎯</div>
+          <h3 className="text-[0.85rem] font-bold uppercase tracking-[0.06em] text-text-secondary dark:text-slate-400 mb-2">Savings Goals</h3>
+          <div className="text-2xl md:text-3xl font-extrabold text-text-primary dark:text-white tracking-[-0.03em] mb-1">{goals.length}</div>
+          <p className="text-text-secondary dark:text-slate-500 text-[0.85rem] mt-2">{completedGoals} completed</p>
         </div>
-        <div className="card stat-card investments-accent">
-          <div className="stat-icon">📈</div>
-          <h3>Portfolio Value</h3>
-          <div className="stat-value">₹{totalInvestments.toLocaleString('en-IN', {minimumFractionDigits:2})}</div>
-          <p className="stat-meta">{investments.length} investments</p>
+        <div className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[16px] p-8 shadow-custom transition-all duration-200 hover:-translate-y-1 hover:shadow-custom-hover hover:border-border-strong dark:hover:border-slate-600 border-t-4 border-t-primary-vibrant">
+          <div className="text-3xl mb-2">📈</div>
+          <h3 className="text-[0.85rem] font-bold uppercase tracking-[0.06em] text-text-secondary dark:text-slate-400 mb-2">Portfolio Value</h3>
+          <div className="text-2xl md:text-3xl font-extrabold text-text-primary dark:text-white tracking-[-0.03em] mb-1">₹{totalInvestments.toLocaleString('en-IN', {minimumFractionDigits:2})}</div>
+          <p className="text-text-secondary dark:text-slate-500 text-[0.85rem] mt-2">{investments.length} investments</p>
         </div>
-        <div className="card stat-card budgets-accent">
-          <div className="stat-icon">📋</div>
-          <h3>Active Budgets</h3>
-          <div className="stat-value">{budgets.length}</div>
-          <p className="stat-meta">
+        <div className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[16px] p-8 shadow-custom transition-all duration-200 hover:-translate-y-1 hover:shadow-custom-hover hover:border-border-strong dark:hover:border-slate-600 border-t-4 border-t-amber">
+          <div className="text-3xl mb-2">📋</div>
+          <h3 className="text-[0.85rem] font-bold uppercase tracking-[0.06em] text-text-secondary dark:text-slate-400 mb-2">Active Budgets</h3>
+          <div className="text-2xl md:text-3xl font-extrabold text-text-primary dark:text-white tracking-[-0.03em] mb-1">{budgets.length}</div>
+          <p className="text-text-secondary dark:text-slate-500 text-[0.85rem] mt-2">
             {budgets.filter(b => b.spent > b.amount).length} over limit
           </p>
         </div>
       </div>
 
       {/* Charts Row */}
-      <div className="charts-grid">
-        <div className="card">
-          <h3 style={{marginBottom:'1.25rem', fontWeight:700}}>📊 Expenses by Category</h3>
-          <div className="chart-container">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <div className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[16px] p-8 shadow-custom hover:shadow-custom-hover transition-all duration-250">
+          <h3 className="mb-5 font-bold text-lg text-text-primary dark:text-white">📊 Expenses by Category</h3>
+          <div className="h-[240px] w-full relative">
             {Object.keys(categoryExpenses).length > 0
               ? <Pie data={categoryData} options={pieOptions} />
-              : <div className="empty-chart">
-                  <span className="empty-icon">📊</span>
+              : <div className="flex flex-col items-center justify-center h-full text-text-secondary dark:text-slate-400 gap-3 text-center p-8">
+                  <span className="text-[2.5rem] opacity-70">📊</span>
                   <span>Add expenses to see breakdown</span>
                 </div>
             }
           </div>
         </div>
-        <div className="card">
-          <h3 style={{marginBottom:'1.25rem', fontWeight:700}}>📉 30-Day Spending Trend</h3>
-          <div className="chart-container">
+        <div className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[16px] p-8 shadow-custom hover:shadow-custom-hover transition-all duration-250">
+          <h3 className="mb-5 font-bold text-lg text-text-primary dark:text-white">📉 30-Day Spending Trend</h3>
+          <div className="h-[240px] w-full relative">
             <Line data={trendData} options={chartOptions} />
           </div>
         </div>
       </div>
 
       {/* Budget vs Spent Chart */}
-      <div className="card" style={{marginBottom:'2rem', padding:'2rem', minHeight:'360px'}}>
-        <h3 style={{marginBottom:'1.25rem', fontWeight:700}}>📋 Budget vs. Actual Spending</h3>
+      <div className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[16px] p-8 shadow-custom hover:shadow-custom-hover transition-all duration-250 mb-8 min-h-[360px]">
+        <h3 className="mb-5 font-bold text-lg text-text-primary dark:text-white">📋 Budget vs. Actual Spending</h3>
         {budgets.length > 0 ? (
-          <div style={{height:'280px'}}>
+          <div className="h-[280px]">
             <Bar data={budgetChartData} options={chartOptions} />
           </div>
         ) : (
-          <div className="empty-chart" style={{height:'280px', display:'flex', flexDirection:'column', justifyContent:'center', alignItems:'center', background:'var(--bg-color)', borderRadius:'12px', border:'2px dashed var(--border-color)'}}>
-            <span className="empty-icon" style={{fontSize:'3.5rem', marginBottom:'1rem', opacity:0.6}}>📋</span>
-            <h4 style={{color:'var(--text-primary)', marginBottom:'0.5rem'}}>No Budgets Set Yet</h4>
-            <p style={{color:'var(--text-secondary)', fontSize:'0.9rem'}}>Set spending limits in the Budget Planner to see your progress here.</p>
+          <div className="h-[280px] flex flex-col justify-center items-center bg-bg-color dark:bg-slate-900 rounded-[12px] border-2 border-dashed border-border-color dark:border-slate-700 p-8 text-center">
+            <span className="text-[3.5rem] mb-4 opacity-60">📋</span>
+            <h4 className="text-text-primary dark:text-white font-bold mb-2">No Budgets Set Yet</h4>
+            <p className="text-text-secondary dark:text-slate-400 text-sm max-w-sm">Set spending limits in the Budget Planner to see your progress here.</p>
           </div>
         )}
       </div>
 
       {/* Quick Overview Grid */}
-      <div className="charts-grid">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Recent Expenses */}
-        <div className="card dashboard-list-card">
-          <h3 className="section-title">🕐 Recent Expenses</h3>
+        <div className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[16px] p-6 md:p-8 shadow-custom hover:shadow-custom-hover transition-all duration-250">
+          <h3 className="mb-5 font-bold text-lg text-text-primary dark:text-white">🕐 Recent Expenses</h3>
           {expenses.length === 0 ? (
-            <div className="empty-state-mini">
-              <div className="empty-icon-mini">💸</div>
+            <div className="flex flex-col items-center justify-center py-8 text-center text-text-secondary dark:text-slate-400 gap-2">
+              <div className="text-[2.5rem] opacity-70">💸</div>
               <p>No expenses yet. Start tracking!</p>
             </div>
           ) : (
-            <div className="recent-list">
+            <div className="flex flex-col">
               {expenses.slice(0, 5).map(e => (
-                <div key={e._id} className="recent-item">
-                  <div className="recent-info">
-                    <div className="recent-category">{e.category}</div>
-                    <div className="recent-date">{new Date(e.date).toLocaleDateString()}</div>
+                <div key={e._id} className="flex justify-between items-center py-[0.85rem] border-b border-border-color dark:border-slate-750 last:border-b-0">
+                  <div className="flex flex-col">
+                    <div className="font-semibold text-[0.95rem] text-text-primary dark:text-white">{e.category}</div>
+                    <div className="text-[0.8rem] text-text-secondary dark:text-slate-400">{new Date(e.date).toLocaleDateString()}</div>
                   </div>
-                  <div className="recent-amount">-₹{parseFloat(e.amount).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
+                  <div className="font-bold text-coral">-₹{parseFloat(e.amount).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
                 </div>
               ))}
             </div>
@@ -249,11 +250,11 @@ const Dashboard = () => {
         </div>
 
         {/* Goals Progress */}
-        <div className="card dashboard-list-card">
-          <h3 className="section-title">🎯 Goals Progress</h3>
+        <div className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[16px] p-6 md:p-8 shadow-custom hover:shadow-custom-hover transition-all duration-250">
+          <h3 className="mb-5 font-bold text-lg text-text-primary dark:text-white">🎯 Goals Progress</h3>
           {goals.length === 0 ? (
-            <div style={{textAlign:'center', padding:'2rem', color:'var(--slate-medium)'}}>
-              <div style={{fontSize:'2rem', marginBottom:'0.5rem'}}>🎯</div>
+            <div className="flex flex-col items-center justify-center py-8 text-center text-text-secondary dark:text-slate-400 gap-2">
+              <div className="text-[2.5rem] opacity-70">🎯</div>
               <p>No goals yet. Create a savings goal!</p>
             </div>
           ) : (
@@ -261,13 +262,13 @@ const Dashboard = () => {
               {goals.slice(0, 4).map(g => {
                 const pct = Math.min((g.currentAmount/g.targetAmount)*100, 100);
                 return (
-                  <div key={g._id} className="goal-overview-item">
-                    <div className="goal-overview-header">
-                      <span className="goal-title">{g.title}</span>
-                      <span className={`goal-pct ${pct >= 100 ? 'status-success' : ''}`}>{pct.toFixed(0)}%</span>
+                  <div key={g._id} className="mb-5">
+                    <div className="flex justify-between mb-2">
+                      <span className="font-semibold text-[0.9rem] text-text-primary dark:text-white">{g.title}</span>
+                      <span className={`text-[0.85rem] font-bold ${pct >= 100 ? 'text-emerald' : 'text-text-secondary dark:text-slate-400'}`}>{pct.toFixed(0)}%</span>
                     </div>
-                    <div className="goal-progress-track">
-                      <div className={`goal-progress-fill ${pct >= 100 ? 'status-fill-success' : ''}`} style={{width:`${pct}%`}}></div>
+                    <div className="h-[8px] bg-bg-color dark:bg-slate-900 rounded-[4px] overflow-hidden border border-border-color dark:border-slate-700">
+                      <div className={`h-full rounded-[4px] transition-all duration-500 ${pct >= 100 ? 'bg-emerald' : 'bg-primary-vibrant'}`} style={{width:`${pct}%`}}></div>
                     </div>
                   </div>
                 );
