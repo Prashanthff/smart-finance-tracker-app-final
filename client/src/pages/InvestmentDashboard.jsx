@@ -18,10 +18,19 @@ const TYPE_OPTIONS = Object.entries(TYPE_CONFIG).map(([val, cfg]) => ({
 
 const InvestmentDashboard = () => {
   const [investments, setInvestments] = useState([]);
-  const [newInvestment, setNewInvestment] = useState({ type: 'SIP', name: '', amount: '' });
+  const [newInvestment, setNewInvestment] = useState({ 
+    type: 'SIP', 
+    name: '', 
+    amount: '', 
+    currentValue: '',
+    expectedReturn: '', 
+    date: new Date().toISOString().split('T')[0] 
+  });
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+  const [editData, setEditData] = useState({});
 
   useEffect(() => { fetchInvestments(); }, []);
 
@@ -39,11 +48,47 @@ const InvestmentDashboard = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await investmentAPI.add(newInvestment);
+      const dataToSend = {
+        ...newInvestment,
+        amount: parseFloat(newInvestment.amount),
+        currentValue: newInvestment.currentValue === "" ? parseFloat(newInvestment.amount) : parseFloat(newInvestment.currentValue),
+        expectedReturn: parseFloat(newInvestment.expectedReturn || 0)
+      };
+      const res = await investmentAPI.add(dataToSend);
       setInvestments([res.data, ...investments]);
-      setNewInvestment({ type: 'SIP', name: '', amount: '' });
+      setNewInvestment({ 
+        type: 'SIP', 
+        name: '', 
+        amount: '', 
+        currentValue: '',
+        expectedReturn: '', 
+        date: new Date().toISOString().split('T')[0] 
+      });
     } catch (error) {
       console.error('Error adding investment:', error);
+    }
+  };
+
+  const handleEdit = (investment) => {
+    setEditingId(investment._id);
+    setEditData(investment);
+  };
+
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    try {
+      const dataToUpdate = {
+        ...editData,
+        amount: parseFloat(editData.amount),
+        currentValue: parseFloat(editData.currentValue),
+        expectedReturn: parseFloat(editData.expectedReturn || 0)
+      };
+      const res = await investmentAPI.update(editingId, dataToUpdate);
+      setInvestments(investments.map(i => i._id === editingId ? res.data : i));
+      setEditingId(null);
+      setEditData({});
+    } catch (error) {
+      console.error('Error updating investment:', error);
     }
   };
 
@@ -66,7 +111,10 @@ const InvestmentDashboard = () => {
     }
   };
 
-  const totalPortfolio = investments.reduce((sum, i) => sum + i.amount, 0);
+  const totalInvested = investments.reduce((sum, i) => sum + i.amount, 0);
+  const totalCurrentValue = investments.reduce((sum, i) => sum + parseFloat(i.currentValue !== undefined ? i.currentValue : i.amount), 0);
+  const totalProfitLoss = totalCurrentValue - totalInvested;
+  const totalGrowth = totalInvested > 0 ? (totalProfitLoss / totalInvested) * 100 : 0;
   const typeBreakdown = Object.keys(TYPE_CONFIG).map(type => ({
     type,
     total: investments.filter(i => i.type === type).reduce((s, i) => s + i.amount, 0),
@@ -99,11 +147,21 @@ const InvestmentDashboard = () => {
       {/* Summary Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
         <div className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[16px] p-8 shadow-custom transition-all duration-200 hover:-translate-y-1 hover:shadow-custom-hover border-t-4 border-t-primary-vibrant">
-          <h3 className="text-[0.85rem] font-bold uppercase tracking-[0.06em] text-text-secondary dark:text-slate-400 mb-2">Total Portfolio</h3>
-          <div className="text-2xl md:text-3xl font-extrabold text-text-primary dark:text-white tracking-[-0.03em] mb-1">₹{totalPortfolio.toLocaleString('en-IN')}</div>
-          <p className="text-text-secondary dark:text-slate-500 text-[0.85rem] mt-2">{investments.length} investment{investments.length !== 1 ? 's' : ''}</p>
+          <h3 className="text-[0.85rem] font-bold uppercase tracking-[0.06em] text-text-secondary dark:text-slate-400 mb-2">Total Portfolio Value</h3>
+          <div className="text-2xl md:text-3xl font-extrabold text-text-primary dark:text-white tracking-[-0.03em] mb-1">₹{totalCurrentValue.toLocaleString('en-IN')}</div>
+          <div className="flex items-center gap-2 mt-2">
+            <span className={`font-bold text-sm ${totalProfitLoss >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+              {totalProfitLoss >= 0 ? '↑' : '↓'} ₹{Math.abs(totalProfitLoss).toLocaleString('en-IN')} ({totalGrowth.toFixed(1)}%)
+            </span>
+            <span className="text-text-secondary dark:text-slate-500 text-[0.85rem]">Profit/Loss</span>
+          </div>
         </div>
-        {typeBreakdown.slice(0, 2).map(t => (
+        <div className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[16px] p-8 shadow-custom transition-all duration-200 hover:-translate-y-1 hover:shadow-custom-hover border-t-4 border-t-indigo-soft">
+          <h3 className="text-[0.85rem] font-bold uppercase tracking-[0.06em] text-text-secondary dark:text-slate-400 mb-2">Total Invested</h3>
+          <div className="text-2xl md:text-3xl font-extrabold text-text-primary dark:text-white tracking-[-0.03em] mb-1">₹{totalInvested.toLocaleString('en-IN')}</div>
+          <p className="text-text-secondary dark:text-slate-500 text-[0.85rem] mt-2">{investments.length} position{investments.length !== 1 ? 's' : ''}</p>
+        </div>
+        {typeBreakdown.slice(0, 1).map(t => (
           <div key={t.type} className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[16px] p-8 shadow-custom transition-all duration-200 hover:-translate-y-1 hover:shadow-custom-hover border-t-4" style={{borderTopColor: TYPE_CONFIG[t.type]?.color}}>
             <h3 className="text-[0.85rem] font-bold uppercase tracking-[0.06em] text-text-secondary dark:text-slate-400 mb-2">{TYPE_CONFIG[t.type]?.icon} {t.type}</h3>
             <div className="text-2xl md:text-3xl font-extrabold text-text-primary dark:text-white tracking-[-0.03em] mb-1">₹{t.total.toLocaleString('en-IN')}</div>
@@ -144,7 +202,18 @@ const InvestmentDashboard = () => {
               />
             </div>
             <div className="flex flex-col">
-              <label className="block text-text-secondary dark:text-slate-400 font-semibold mb-2 text-[0.85rem] uppercase tracking-[0.04em]">Amount Invested</label>
+              <label className="block text-text-secondary dark:text-slate-400 font-semibold mb-2 text-[0.85rem] uppercase tracking-[0.04em]">Current Value (₹)</label>
+              <input
+                type="number"
+                step="0.01"
+                className="w-full px-4 h-[46px] border border-border-color dark:border-slate-700 rounded-[12px] text-[0.95rem] bg-surface-color dark:bg-slate-800 text-text-primary dark:text-white transition-all duration-200 outline-none focus:border-primary-vibrant focus:ring-4 focus:ring-blue-400/10 placeholder-text-muted"
+                value={newInvestment.currentValue}
+                onChange={(e) => setNewInvestment({...newInvestment, currentValue: e.target.value})}
+                placeholder="Leave blank if same as invested"
+              />
+            </div>
+            <div className="flex flex-col">
+              <label className="block text-text-secondary dark:text-slate-400 font-semibold mb-2 text-[0.85rem] uppercase tracking-[0.04em]">Amount Invested (₹)</label>
               <input
                 type="number"
                 step="0.01"
@@ -152,6 +221,28 @@ const InvestmentDashboard = () => {
                 value={newInvestment.amount}
                 onChange={(e) => setNewInvestment({...newInvestment, amount: e.target.value})}
                 placeholder="e.g. 10000"
+                required
+              />
+            </div>
+            <div className="flex flex-col">
+              <label className="block text-text-secondary dark:text-slate-400 font-semibold mb-2 text-[0.85rem] uppercase tracking-[0.04em]">Expected Return (%)</label>
+              <input
+                type="number"
+                step="0.1"
+                className="w-full px-4 h-[46px] border border-border-color dark:border-slate-700 rounded-[12px] text-[0.95rem] bg-surface-color dark:bg-slate-800 text-text-primary dark:text-white transition-all duration-200 outline-none focus:border-primary-vibrant focus:ring-4 focus:ring-blue-400/10 placeholder-text-muted"
+                value={newInvestment.expectedReturn}
+                onChange={(e) => setNewInvestment({...newInvestment, expectedReturn: e.target.value})}
+                placeholder="e.g. 12"
+                required
+              />
+            </div>
+            <div className="flex flex-col">
+              <label className="block text-text-secondary dark:text-slate-400 font-semibold mb-2 text-[0.85rem] uppercase tracking-[0.04em]">Investment Date</label>
+              <input
+                type="date"
+                className="w-full px-4 h-[46px] border border-border-color dark:border-slate-700 rounded-[12px] text-[0.95rem] bg-surface-color dark:bg-slate-800 text-text-primary dark:text-white transition-all duration-200 outline-none focus:border-primary-vibrant focus:ring-4 focus:ring-blue-400/10"
+                value={newInvestment.date}
+                onChange={(e) => setNewInvestment({...newInvestment, date: e.target.value})}
                 required
               />
             </div>
@@ -185,22 +276,97 @@ const InvestmentDashboard = () => {
                   <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${cfg.badgeClass}`}>
                     {cfg.icon} {investment.type}
                   </span>
-                  <button onClick={() => handleDeleteInvestment(investment._id)} className="inline-flex items-center justify-center px-3 py-1.5 text-xs font-bold rounded-[8px] bg-coral text-white border-none cursor-pointer transition-colors hover:brightness-110">Delete</button>
+                  <div className="flex gap-2">
+                    <button onClick={() => handleEdit(investment)} className="inline-flex items-center justify-center px-3 py-1.5 text-xs font-bold rounded-[8px] bg-transparent text-teal border border-teal cursor-pointer transition-colors hover:bg-mint-teal">Edit</button>
+                    <button onClick={() => handleDeleteInvestment(investment._id)} className="inline-flex items-center justify-center px-3 py-1.5 text-xs font-bold rounded-[8px] bg-coral text-white border-none cursor-pointer transition-colors hover:brightness-110">Delete</button>
+                  </div>
                 </div>
-                <h4 className="text-base font-bold text-text-primary dark:text-white my-3">{investment.name}</h4>
-                <div className="text-2xl md:text-3xl font-extrabold text-primary-vibrant dark:text-blue-400 my-1 tracking-tight">₹{parseFloat(investment.amount).toLocaleString('en-IN')}</div>
-                <div className="flex items-center gap-3 bg-[#E6F4F0] dark:bg-emerald-950/20 p-2.5 px-3 rounded-lg border border-border-color dark:border-slate-700/50 mt-4">
-                  <span className="font-bold text-[#10B981] text-sm">↑ 12.5%</span>
-                  <small className="text-text-secondary dark:text-slate-400 font-semibold text-xs">Est. Annual Return</small>
+                <h4 className="text-[1.15rem] font-bold text-text-primary dark:text-white my-3">{investment.name}</h4>
+                
+                <div className="grid grid-cols-3 gap-2 text-xs text-text-secondary dark:text-slate-450 mb-4 bg-bg-color dark:bg-slate-900 p-3 rounded-lg border border-border-color dark:border-slate-700/50">
+                  <div>
+                    <span className="block text-[10px] uppercase text-text-muted dark:text-slate-500 font-bold">Current</span>
+                    <strong className="text-sm font-extrabold text-primary-vibrant dark:text-blue-400 block mt-0.5">
+                      ₹{parseFloat(investment.currentValue !== undefined ? investment.currentValue : investment.amount).toLocaleString('en-IN')}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] uppercase text-text-muted dark:text-slate-500 font-bold">Invested</span>
+                    <strong className="text-sm font-bold text-text-primary dark:text-white block mt-0.5">
+                      ₹{parseFloat(investment.amount).toLocaleString('en-IN')}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] uppercase text-text-muted dark:text-slate-500 font-bold">Expected</span>
+                    <strong className="text-sm font-bold text-text-primary dark:text-white block mt-0.5">
+                      {investment.expectedReturn || 0}%
+                    </strong>
+                  </div>
                 </div>
+
+                {(() => {
+                  const invested = parseFloat(investment.amount || 0);
+                  const current = parseFloat(investment.currentValue !== undefined ? investment.currentValue : investment.amount);
+                  const profit = current - invested;
+                  const growth = invested > 0 ? (profit / invested) * 100 : 0;
+                  const isPositive = profit >= 0;
+                  
+                  return (
+                    <div className={`flex items-center gap-3 p-3 px-4 rounded-xl border border-border-color dark:border-slate-700/50 ${isPositive ? 'bg-[#E6F4F0] dark:bg-emerald-950/20' : 'bg-red-50 dark:bg-red-950/10'}`}>
+                      <span className={`font-bold text-base ${isPositive ? 'text-emerald' : 'text-coral'}`}>
+                        {isPositive ? '↑' : '↓'} {Math.abs(growth).toFixed(1)}%
+                      </span>
+                      <div className="flex flex-col">
+                        <small className={`font-bold text-xs ${isPositive ? 'text-emerald' : 'text-coral'}`}>
+                          ₹{Math.abs(profit).toLocaleString('en-IN')} {isPositive ? 'Gain' : 'Loss'}
+                        </small>
+                        <small className="text-[10px] text-text-secondary dark:text-slate-500 font-semibold">Actual Performance</small>
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 <div className="mt-4 text-[0.82rem] text-text-secondary dark:text-slate-500 font-medium">
-                  Added: {new Date(investment.createdAt || Date.now()).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'})}
+                  📅 {new Date(investment.date || investment.createdAt || Date.now()).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'})}
                 </div>
               </div>
             );
           })
         )}
       </div>
+
+      {/* Edit Modal */}
+      {editingId && (
+        <div className="fixed inset-0 w-full h-full bg-black/40 backdrop-blur-[8px] flex items-center justify-center z-[2000]">
+          <div className="bg-surface-color dark:bg-slate-800 border border-border-color dark:border-slate-700 rounded-[20px] p-8 w-[90%] max-w-[500px] shadow-2xl relative">
+            <h3 className="text-lg font-bold text-text-primary dark:text-white mb-6">✏️ Update Investment</h3>
+            <form onSubmit={handleUpdate} className="flex flex-col gap-4">
+              <div className="flex flex-col">
+                <label className="block text-text-secondary dark:text-slate-400 font-semibold mb-2 text-[0.85rem] uppercase tracking-[0.04em]">Investment Name</label>
+                <input type="text" className="w-full px-4 h-[46px] border border-border-color dark:border-slate-700 rounded-[12px] text-[0.95rem] bg-surface-color dark:bg-slate-800 text-text-primary dark:text-white transition-all duration-200 outline-none focus:border-primary-vibrant focus:ring-4 focus:ring-blue-400/10" value={editData.name} onChange={(e) => setEditData({...editData, name: e.target.value})} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex flex-col">
+                  <label className="block text-text-secondary dark:text-slate-400 font-semibold mb-2 text-[0.85rem] uppercase tracking-[0.04em]">Current Value (₹)</label>
+                  <input type="number" step="0.01" className="w-full px-4 h-[46px] border border-border-color dark:border-slate-700 rounded-[12px] text-[0.95rem] bg-surface-color dark:bg-slate-800 text-text-primary dark:text-white transition-all duration-200 outline-none focus:border-primary-vibrant focus:ring-4 focus:ring-blue-400/10" value={editData.currentValue} onChange={(e) => setEditData({...editData, currentValue: e.target.value})} />
+                </div>
+                <div className="flex flex-col">
+                  <label className="block text-text-secondary dark:text-slate-400 font-semibold mb-2 text-[0.85rem] uppercase tracking-[0.04em]">Invested Amount (₹)</label>
+                  <input type="number" step="0.01" className="w-full px-4 h-[46px] border border-border-color dark:border-slate-700 rounded-[12px] text-[0.95rem] bg-surface-color dark:bg-slate-800 text-text-primary dark:text-white transition-all duration-200 outline-none focus:border-primary-vibrant focus:ring-4 focus:ring-blue-400/10" value={editData.amount} onChange={(e) => setEditData({...editData, amount: e.target.value})} />
+                </div>
+              </div>
+              <div className="flex flex-col">
+                <label className="block text-text-secondary dark:text-slate-400 font-semibold mb-2 text-[0.85rem] uppercase tracking-[0.04em]">Expected Return (%)</label>
+                <input type="number" step="0.1" className="w-full px-4 h-[46px] border border-border-color dark:border-slate-700 rounded-[12px] text-[0.95rem] bg-surface-color dark:bg-slate-800 text-text-primary dark:text-white transition-all duration-200 outline-none focus:border-primary-vibrant focus:ring-4 focus:ring-blue-400/10" value={editData.expectedReturn} onChange={(e) => setEditData({...editData, expectedReturn: e.target.value})} />
+              </div>
+              <div className="flex gap-4 mt-2">
+                <button type="submit" className="inline-flex items-center justify-center gap-2 px-6 py-3 font-bold rounded-lg text-[0.95rem] bg-primary-vibrant text-white border-none cursor-pointer transition-all duration-200 hover:brightness-110 hover:shadow-[0_4px_14px_rgba(30,58,95,0.2)]">Save Changes</button>
+                <button type="button" onClick={() => setEditingId(null)} className="inline-flex items-center justify-center gap-2 px-6 py-3 font-bold rounded-lg text-[0.95rem] bg-slate-100 dark:bg-slate-700 text-text-primary dark:text-white border-none cursor-pointer transition-all duration-200 hover:bg-slate-200 dark:hover:bg-slate-600">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
       <ConfirmModal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 

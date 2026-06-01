@@ -18,6 +18,9 @@ const getInvestments = async (req, res) => {
 const addInvestment = async (req, res) => {
   try {
     req.body.userId = req.user._id;
+    if (req.body.currentValue === undefined || req.body.currentValue === "") {
+      req.body.currentValue = req.body.amount;
+    }
     const investment = await Investment.create(req.body);
     res.status(201).json(investment);
   } catch (error) {

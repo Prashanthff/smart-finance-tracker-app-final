@@ -130,7 +130,7 @@ const Dashboard = () => {
   };
 
   const totalExpenses = expenses.reduce((s, e) => s + parseFloat(e.amount || 0), 0);
-  const totalInvestments = investments.reduce((s, i) => s + parseFloat(i.amount || 0), 0);
+  const totalInvestments = investments.reduce((s, i) => s + parseFloat(i.currentValue || i.amount || 0), 0);
   const completedGoals = goals.filter(g => g.currentAmount >= g.targetAmount).length;
 
   if (loading) {
